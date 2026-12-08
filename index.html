@@ -104,7 +104,7 @@ p</textarea>
     <button class="sym" data-sym="∧" aria-label="Insert and">∧</button>
     <button class="sym" data-sym="∨" aria-label="Insert or">∨</button>
     <button class="sym" data-sym="→" aria-label="Insert implies">→</button>
-    <button class="sym" data-sym="↔" aria-label="Insert if and only if">↔</button>
+    <button class="sym" data-sym="↔" aria-label="Insert if and only if">↔&#xFE0E;</button>
     <button class="sym" data-sym="(" aria-label="Insert left parenthesis">(</button>
     <button class="sym" data-sym=")" aria-label="Insert right parenthesis">)</button>
     <span style="flex:1"></span>
@@ -365,8 +365,9 @@ function run(){
   const body=rows.map((r,i)=>`<tr class="pending" id="r${i}">`+varList.map(x=>`<td>${r.a[x]?'T':'F'}</td>`).join('')+r.pv.map(v=>`<td>·</td>`).join('')+`<td>·</td></tr>`).join('');
   $('tt').innerHTML='<thead>'+head+'</thead><tbody>'+body+'</tbody>';
   $('rowsTotal').textContent=rows.length; $('rowsDone').textContent=0; $('mVerdict').innerHTML='';
-  animState={rows,varList,i:0};
 
+  const premSat=rows.some(r=>r.allPrem);
+  animState={rows,varList,i:0,premSat};
   /* human */
   const h=hunt(premises,conclusion,varList);
   $('steps').innerHTML=h.steps.map((s,i)=>`<li class="hidden ${s.cls}" style="padding-left:${12+s.depth*18}px"><span class="num">${i+1}.</span> ${s.text}</li>`).join('');
@@ -399,9 +400,9 @@ function stepHuman(){
   li.classList.remove('hidden'); li.scrollIntoView({block:'nearest'});
   s.hi++; $('stepsDone').textContent=s.hi;
   if(s.hi===s.h.steps.length){
-    $('hVerdict').innerHTML = s.h.cex
+    $('hVerdict').innerHTML = (s.h.cex
       ? `<div class="verdict invalid">INVALID: found the bad case in ${s.hi} steps.</div>`
-      : `<div class="verdict valid">VALID: the bad case is impossible (${s.hi} steps).</div>`;
+      : `<div class="verdict valid">VALID: the bad case is impossible (${s.hi} steps).</div>`) + vacuous();
   }
 }
 function finishMachine(){
@@ -410,6 +411,12 @@ function finishMachine(){
   $('mVerdict').innerHTML = bad.length
     ? `<div class="verdict invalid">INVALID: row${bad.length>1?'s':''} ${bad.join(', ')} ${bad.length>1?'have':'has'} true premises and a false conclusion. Checked all ${s.rows.length} rows.</div>`
     : `<div class="verdict valid">VALID: checked all ${s.rows.length} rows. None has true premises and a false conclusion, so the implication is a tautology.</div>`;
+  $('mVerdict').innerHTML += vacuous();
+}
+function vacuous(){
+  return animState && !animState.premSat
+    ? `<div class="verdict" style="background:#FFF7E6;color:#16223D;border:1.5px solid #F2A33A">Note: the premises contradict each other, so they can never all be true. The argument is valid automatically (vacuously), whatever the conclusion says. From a contradiction, anything follows.</div>`
+    : '';
 }
 
 /* ---------- Growth ---------- */
