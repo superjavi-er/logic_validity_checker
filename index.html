@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine vs. Mathematician: Validity Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  :root{
+    --navy:#16223D; --orange:#F2A33A; --orange-d:#B8650A; --blue:#E8EFF8; --cream:#FDF0DC;
+    --ink:#1B2333; --muted:#4A5568; --bg:#F4F6FA; --red:#C0392B; --red-bg:#FBE3E0; --green:#1E7B4F; --green-bg:#E1F3E8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter',system-ui,sans-serif}
+  h1,h2,h3{font-family:'Space Grotesk','Inter',sans-serif;color:var(--navy);margin:0}
+  header{background:var(--navy);color:#fff;padding:28px 24px 24px}
+  header .wrap{max-width:1200px;margin:0 auto}
+  header h1{color:#fff;font-size:clamp(26px,4vw,40px);line-height:1.1}
+  header p{margin:8px 0 0;color:#D6DEEC;max-width:760px}
+  .tag{display:inline-block;background:var(--orange);color:var(--navy);font-weight:700;font-size:12px;letter-spacing:.1em;padding:4px 10px;border-radius:999px;margin-bottom:10px}
+  main{max-width:1200px;margin:0 auto;padding:24px}
+  .card{background:#fff;border:1.5px solid var(--navy);border-radius:14px;padding:20px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px}
+  label{font-weight:600;color:var(--navy);display:block;margin-bottom:6px}
+  textarea,input[type=text]{width:100%;font:500 18px 'Inter',sans-serif;padding:10px 12px;border:1.5px solid #9AA6BA;border-radius:10px;background:#fff;color:var(--ink)}
+  textarea:focus,input:focus{outline:3px solid var(--orange);outline-offset:1px;border-color:var(--navy)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button{font:600 15px 'Inter',sans-serif;border-radius:10px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);padding:9px 14px;cursor:pointer;min-height:44px}
+  button:hover{background:var(--blue)}
+  button.primary{background:var(--navy);color:#fff}
+  button.primary:hover{background:#25355C}
+  button.sym{min-width:48px;font-size:18px}
+  button:disabled{opacity:.5;cursor:default}
+  .presets button{font-size:14px;padding:6px 12px;min-height:40px}
+  .muted{color:var(--muted);font-size:14px}
+  .err{color:var(--red);font-weight:600;min-height:24px}
+  .formula{font:600 18px 'Inter',sans-serif;background:var(--blue);border-radius:8px;padding:2px 8px;display:inline-block}
+  .lbl{font:700 12px 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--navy)}
+  .machine{background:var(--blue)}
+  .human{background:var(--cream)}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .counter{font:700 28px 'Space Grotesk',sans-serif;color:var(--navy)}
+  .tablebox{overflow:auto;max-height:440px;border-radius:8px;background:#fff;border:1px solid var(--navy)}
+  table{border-collapse:collapse;width:100%;font-size:15px;text-align:center}
+  th,td{border:1px solid #C9D1DE;padding:5px 8px;white-space:nowrap}
+  th{background:var(--navy);color:#fff;position:sticky;top:0;font-weight:600}
+  th.conc{background:#2C3E66}
+  tr.pending td{color:#B4BCCA}
+  tr.current td{background:#FFF7E6}
+  tr.allprem td{background:#EEF6FF}
+  tr.bad td{background:var(--red-bg);color:var(--red);font-weight:700}
+  td.T{color:var(--green);font-weight:600}
+  td.F{color:var(--red)}
+  .verdict{margin-top:12px;padding:12px 14px;border-radius:10px;font-weight:600}
+  .verdict.valid{background:var(--green-bg);color:var(--green);border:1.5px solid var(--green)}
+  .verdict.invalid{background:var(--red-bg);color:var(--red);border:1.5px solid var(--red)}
+  ol.steps{margin:0;padding-left:0;list-style:none;max-height:440px;overflow:auto;background:#fff;border-radius:8px;border:1px solid var(--navy)}
+  ol.steps li{padding:7px 12px;border-bottom:1px solid #F0E2C8}
+  ol.steps li.hidden{display:none}
+  ol.steps li.branch{font-weight:700;color:var(--navy);background:#FFF7E6}
+  ol.steps li.conflict{color:var(--red);font-weight:700}
+  ol.steps li.found{color:var(--red);font-weight:700;background:var(--red-bg)}
+  ol.steps li.closed{color:var(--green);font-weight:700;background:var(--green-bg)}
+  .num{display:inline-block;min-width:26px;color:var(--muted);font-size:13px}
+  .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+  .stat{border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font:700 30px 'Space Grotesk',sans-serif;color:var(--navy)}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:180px;margin-top:10px;border-bottom:2px solid var(--navy);padding:0 4px}
+  .bars div{flex:1;background:var(--orange);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+  .bars div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;color:var(--navy);white-space:nowrap}
+  .xlab{display:flex;gap:6px;padding:4px 4px 0}
+  .xlab span{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--navy)}
+  section{margin-bottom:22px}
+  footer{max-width:1200px;margin:0 auto;padding:10px 24px 40px;color:var(--muted);font-size:14px}
+  .speed{display:flex;align-items:center;gap:8px}
+  .speed input{width:140px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="tag">DISCRETE MATH SIMULATION</span>
+  <h1>Machine vs. Mathematician: is this argument valid?</h1>
+  <p>Type an argument. The machine checks every row of the truth table. The mathematician assumes the one bad case (true premises, false conclusion) and either reaches a contradiction or finds a counterexample.</p>
+</div></header>
+
+<main>
+<section class="card">
+  <div class="grid2">
+    <div>
+      <label for="premises">Premises (one per line)</label>
+      <textarea id="premises" rows="4" spellcheck="false">p → q
+p</textarea>
+    </div>
+    <div>
+      <label for="conclusion">Conclusion</label>
+      <input id="conclusion" type="text" value="q" spellcheck="false">
+      <p class="muted" style="margin:8px 0 0">Variables: any lowercase letters. Type symbols with the buttons or with <b>~</b> (not), <b>&amp;</b> (and), <b>|</b> (or), <b>-&gt;</b> (implies), <b>&lt;-&gt;</b> (iff).</p>
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="sym" data-sym="¬" aria-label="Insert not">¬</button>
+    <button class="sym" data-sym="∧" aria-label="Insert and">∧</button>
+    <button class="sym" data-sym="∨" aria-label="Insert or">∨</button>
+    <button class="sym" data-sym="→" aria-label="Insert implies">→</button>
+    <button class="sym" data-sym="↔" aria-label="Insert if and only if">↔</button>
+    <button class="sym" data-sym="(" aria-label="Insert left parenthesis">(</button>
+    <button class="sym" data-sym=")" aria-label="Insert right parenthesis">)</button>
+    <span style="flex:1"></span>
+    <button class="primary" id="run">Check validity</button>
+  </div>
+  <div class="row presets" style="margin-top:14px">
+    <span class="lbl" style="margin-right:4px">Examples:</span>
+    <button data-preset="mp">Modus ponens</button>
+    <button data-preset="ac">Affirming the conclusion</button>
+    <button data-preset="mt">Modus tollens</button>
+    <button data-preset="da">Denying the antecedent</button>
+    <button data-preset="hs">Hypothetical syllogism</button>
+    <button data-preset="ds">Disjunctive syllogism</button>
+    <button data-preset="big">5 variables</button>
+  </div>
+  <p class="err" id="err" role="alert"></p>
+  <p style="margin:0">Testing: <span class="formula" id="fullFormula"></span></p>
+</section>
+
+<section class="grid2">
+  <div class="card machine">
+    <div class="panel-head">
+      <h2>The machine way</h2>
+      <div class="counter"><span id="rowsDone">0</span> / <span id="rowsTotal">0</span> rows</div>
+    </div>
+    <p class="muted" style="margin:0 0 10px">Check every row. Highlighted rows have all premises true; a red row is a counterexample.</p>
+    <div class="row" style="margin-bottom:10px">
+      <div class="speed"><label for="speed" style="margin:0">Speed</label><input id="speed" type="range" min="1" max="10" value="6"></div>
+      <button id="skip">Skip to end</button>
+    </div>
+    <div class="tablebox"><table id="tt"></table></div>
+    <div id="mVerdict"></div>
+  </div>
+
+  <div class="card human">
+    <div class="panel-head">
+      <h2>The human way</h2>
+      <div class="counter"><span id="stepsDone">0</span> steps</div>
+    </div>
+    <p class="muted" style="margin:0 0 10px">Hunt for the bad case. Assume every premise is true and the conclusion is false, then follow what that forces.</p>
+    <ol class="steps" id="steps"></ol>
+    <div id="hVerdict"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Why machines are needed for big proofs</h2>
+  <p class="muted" style="margin:6px 0 0">A truth table with n variables has 2<sup>n</sup> rows. Drag the slider.</p>
+  <div class="grid2" style="margin-top:12px;align-items:start">
+    <div>
+      <label for="nSlider">Number of variables: <span id="nVal">5</span></label>
+      <input id="nSlider" type="range" min="1" max="60" value="5">
+      <div class="compare">
+        <div class="stat machine"><span class="lbl">Rows to check</span><b id="gRows">32</b></div>
+        <div class="stat human"><span class="lbl">By hand, 1 row per second</span><b id="gHand">32 seconds</b></div>
+        <div class="stat machine"><span class="lbl">Computer, 1 billion rows per second</span><b id="gPC">instant</b></div>
+      </div>
+    </div>
+    <div>
+      <span class="lbl">Rows for n = 1 to 10</span>
+      <div class="bars" id="bars" aria-hidden="true"></div>
+      <div class="xlab" id="xlab" aria-hidden="true"></div>
+    </div>
+  </div>
+  <p style="margin:14px 0 0;font-weight:600;color:var(--navy)">The machine is certain because it checks everything. The human shortcut is shorter and shows <i>why</i>. The Riemann hypothesis proof needed the machine: about 17 million lines of Lean, checked step by step.</p>
+</section>
+</main>
+<footer>Discrete Math final project: Proof vs. Understanding. Chris · Eric · Arnaldo · Kyan</footer>
+
+<script>
+/* ---------- Parser ---------- */
+const SYM = {not:'¬', and:'∧', or:'∨', imp:'→', iff:'↔'};
+function tokenize(s){
+  s = s.replace(/<->|<=>/g,'↔').replace(/->|=>/g,'→').replace(/~|!/g,'¬').replace(/&&?|\^/g,'∧').replace(/\|\|?/g,'∨');
+  const out=[]; let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(/\s/.test(c)){i++;continue}
+    if('¬∧∨→↔()'.includes(c)){out.push(c);i++;continue}
+    if(/[a-z]/i.test(c)){
+      let j=i; while(j<s.length && /[a-z0-9_]/i.test(s[j])) j++;
+      const w=s.slice(i,j).toLowerCase();
+      if(w==='not') out.push('¬'); else if(w==='and') out.push('∧'); else if(w==='or') out.push('∨');
+      else if(w==='implies') out.push('→'); else if(w==='iff') out.push('↔');
+      else out.push({v:w});
+      i=j; continue;
+    }
+    throw new Error(`I don't understand the symbol "${c}".`);
+  }
+  return out;
+}
+function parse(str){
+  const t=tokenize(str); let k=0;
+  const peek=()=>t[k], eat=(x)=>{ if(t[k]!==x) throw new Error(`Expected "${x}".`); k++; };
+  function iff(){ let l=imp(); while(peek()==='↔'){k++; l={op:'iff',a:l,b:imp()}} return l }
+  function imp(){ const l=or(); if(peek()==='→'){k++; return {op:'imp',a:l,b:imp()}} return l }
+  function or(){ let l=and(); while(peek()==='∨'){k++; l={op:'or',a:l,b:and()}} return l }
+  function and(){ let l=un(); while(peek()==='∧'){k++; l={op:'and',a:l,b:un()}} return l }
+  function un(){
+    const x=peek();
+    if(x==='¬'){k++; return {op:'not',a:un()}}
+    if(x==='('){k++; const e=iff(); eat(')'); return e}
+    if(x && typeof x==='object'){k++; return {op:'var',name:x.v}}
+    throw new Error(x===undefined ? 'The formula ends too early.' : `Unexpected "${x}".`);
+  }
+  if(!t.length) throw new Error('A formula is empty.');
+  const e=iff(); if(k<t.length) throw new Error(`Unexpected "${typeof t[k]==='object'?t[k].v:t[k]}".`);
+  return e;
+}
+const PREC={iff:1,imp:2,or:3,and:4,not:5,var:6};
+function show(f,parent=0){
+  let s;
+  switch(f.op){
+    case 'var': return f.name;
+    case 'not': s='¬'+show(f.a,5); break;
+    case 'and': s=show(f.a,4)+' ∧ '+show(f.b,4.5); break;
+    case 'or': s=show(f.a,3)+' ∨ '+show(f.b,3.5); break;
+    case 'imp': s=show(f.a,2.5)+' → '+show(f.b,2); break;
+    case 'iff': s=show(f.a,1.5)+' ↔ '+show(f.b,1.5); break;
+  }
+  return PREC[f.op]<parent ? '('+s+')' : s;
+}
+function vars(f,set=new Set()){ if(f.op==='var') set.add(f.name); else { vars(f.a,set); if(f.b) vars(f.b,set);} return set }
+/* three-valued eval: true / false / undefined */
+function ev(f,a){
+  switch(f.op){
+    case 'var': return a[f.name];
+    case 'not': { const x=ev(f.a,a); return x===undefined?undefined:!x }
+    case 'and': { const x=ev(f.a,a), y=ev(f.b,a); if(x===false||y===false) return false; if(x&&y) return true; return undefined }
+    case 'or':  { const x=ev(f.a,a), y=ev(f.b,a); if(x===true||y===true) return true; if(x===false&&y===false) return false; return undefined }
+    case 'imp': { const x=ev(f.a,a), y=ev(f.b,a); if(x===false||y===true) return true; if(x===true&&y===false) return false; return undefined }
+    case 'iff': { const x=ev(f.a,a), y=ev(f.b,a); if(x===undefined||y===undefined) return undefined; return x===y }
+  }
+}
+const TF=v=>v?'true':'false';
+
+/* ---------- Human way: assume the bad case and propagate ---------- */
+function hunt(premises, conclusion, varList){
+  const steps=[];
+  const log=(text,cls='',depth=0)=>steps.push({text,cls,depth});
+  let goals=premises.map(p=>({f:p,v:true})).concat([{f:conclusion,v:false}]);
+  log('Assume the bad case: every premise is true and the conclusion is false.','branch');
+  premises.forEach(p=>log(`${show(p)} is true (premise)`));
+  log(`${show(conclusion)} is false (assumed)`);
+
+  function propagate(goals, a, depth){
+    let changed=true;
+    const done=new Set();
+    while(changed){
+      changed=false;
+      for(let i=goals.length-1;i>=0 && !changed;i--){
+        if(done.has(i)) continue;
+        const {f,v}=goals[i]; const cur=ev(f,a);
+        if(cur!==undefined){
+          if(cur!==v){ log(`But ${show(f)} must be ${TF(v)}, and with these values it is ${TF(cur)}. Contradiction!`,'conflict',depth); return {conflict:true} }
+          done.add(i); continue;
+        }
+        const add=(g,why)=>{ goals.push(g); log(why,'',depth); changed=true; };
+        const A=f.a&&ev(f.a,a), B=f.b&&ev(f.b,a);
+        switch(f.op){
+          case 'var': a[f.name]=v; log(`So ${f.name} = ${v?'T':'F'}.`,'',depth); done.add(i); changed=true; break;
+          case 'not': done.add(i); add({f:f.a,v:!v},`${show(f)} is ${TF(v)}, so ${show(f.a)} is ${TF(!v)}.`); break;
+          case 'and':
+            if(v){ done.add(i); add({f:f.a,v:true},`${show(f)} is true, so both ${show(f.a)} and ${show(f.b)} are true.`); goals.push({f:f.b,v:true}); }
+            else if(A===true){ done.add(i); add({f:f.b,v:false},`${show(f)} is false and ${show(f.a)} is true, so ${show(f.b)} is false.`) }
+            else if(B===true){ done.add(i); add({f:f.a,v:false},`${show(f)} is false and ${show(f.b)} is true, so ${show(f.a)} is false.`) }
+            break;
+          case 'or':
+            if(!v){ done.add(i); add({f:f.a,v:false},`${show(f)} is false, so both ${show(f.a)} and ${show(f.b)} are false.`); goals.push({f:f.b,v:false}); }
+            else if(A===false){ done.add(i); add({f:f.b,v:true},`${show(f)} is true and ${show(f.a)} is false, so ${show(f.b)} is true.`) }
+            else if(B===false){ done.add(i); add({f:f.a,v:true},`${show(f)} is true and ${show(f.b)} is false, so ${show(f.a)} is true.`) }
+            break;
+          case 'imp':
+            if(!v){ done.add(i); add({f:f.a,v:true},`${show(f)} is false, so ${show(f.a)} is true and ${show(f.b)} is false.`); goals.push({f:f.b,v:false}); }
+            else if(A===true){ done.add(i); add({f:f.b,v:true},`${show(f)} is true and ${show(f.a)} is true, so ${show(f.b)} is true.`) }
+            else if(B===false){ done.add(i); add({f:f.a,v:false},`${show(f)} is true and ${show(f.b)} is false, so ${show(f.a)} is false.`) }
+            break;
+          case 'iff':
+            if(A!==undefined){ done.add(i); add({f:f.b,v: v?A:!A},`${show(f)} is ${TF(v)} and ${show(f.a)} is ${TF(A)}, so ${show(f.b)} is ${TF(v?A:!A)}.`) }
+            else if(B!==undefined){ done.add(i); add({f:f.a,v: v?B:!B},`${show(f)} is ${TF(v)} and ${show(f.b)} is ${TF(B)}, so ${show(f.a)} is ${TF(v?B:!B)}.`) }
+            break;
+        }
+      }
+    }
+    const open=goals.filter((g,i)=>!done.has(i) && ev(g.f,a)===undefined);
+    return {conflict:false, open};
+  }
+  function search(goals, a, depth){
+    const r=propagate(goals,a,depth);
+    if(r.conflict) return null;
+    if(!r.open.length){
+      const full={...a}; varList.forEach(x=>{ if(full[x]===undefined) full[x]=true });
+      return full;
+    }
+    const pick=[...vars(r.open[0].f)].find(x=>a[x]===undefined);
+    for(const val of [true,false]){
+      log(`Nothing is forced yet. Case split: try ${pick} = ${val?'T':'F'}.`,'branch',depth+1);
+      const res=search(goals.map(g=>({...g})), {...a,[pick]:val}, depth+1);
+      if(res) return res;
+      log(`The case ${pick} = ${val?'T':'F'} is impossible.`,'conflict',depth+1);
+    }
+    return null;
+  }
+  const cex=search(goals,{},0);
+  if(cex){
+    const desc=varList.map(x=>`${x} = ${cex[x]?'T':'F'}`).join(', ');
+    log(`No contradiction: ${desc} makes every premise true and the conclusion false. The bad case is possible, so the argument is INVALID.`,'found');
+  } else {
+    log('Every way of making the bad case happen leads to a contradiction. The bad case is impossible, so the argument is VALID.','closed');
+  }
+  return {steps, cex};
+}
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+const PRESETS={
+  mp:['p → q\np','q'], ac:['p → q\nq','p'], mt:['p → q\n¬q','¬p'], da:['p → q\n¬p','¬q'],
+  hs:['p → q\nq → r','p → r'], ds:['p ∨ q\n¬p','q'], big:['p → q\nq → r\nr → s\ns → t\np','t']
+};
+let timer=null, animState=null;
+
+document.querySelectorAll('[data-sym]').forEach(b=>b.addEventListener('click',()=>{
+  const el=document.activeElement===$('premises')||document.activeElement===$('conclusion')?document.activeElement:(window.lastField||$('premises'));
+  const s=el.selectionStart??el.value.length, e=el.selectionEnd??el.value.length, sym=b.dataset.sym;
+  el.value=el.value.slice(0,s)+sym+el.value.slice(e); el.focus(); el.setSelectionRange(s+sym.length,s+sym.length);
+}));
+['premises','conclusion'].forEach(id=>{ $(id).addEventListener('focus',()=>window.lastField=$(id)); });
+document.querySelectorAll('[data-sym]').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+  const [p,c]=PRESETS[b.dataset.preset]; $('premises').value=p; $('conclusion').value=c; run();
+}));
+$('run').addEventListener('click',run);
+$('conclusion').addEventListener('keydown',e=>{ if(e.key==='Enter') run() });
+$('skip').addEventListener('click',()=>{ if(animState){ while(animState.i<animState.rows.length) stepRow(); finishMachine(); } });
+
+function run(){
+  clearInterval(timer); $('err').textContent='';
+  let premises, conclusion;
+  try{
+    premises=$('premises').value.split('\n').map(s=>s.trim()).filter(Boolean).map(parse);
+    conclusion=parse($('conclusion').value);
+    if(!premises.length) throw new Error('Add at least one premise.');
+  }catch(e){ $('err').textContent=e.message; return }
+  const vset=new Set(); premises.forEach(p=>vars(p,vset)); vars(conclusion,vset);
+  const varList=[...vset].sort();
+  if(varList.length>8){ $('err').textContent='Please use 8 variables or fewer (that is already 256 rows).'; return }
+  const conj=premises.length>1 ? premises.map(p=>show(p,4.5)).join(' ∧ ') : show(premises[0],2.5);
+  $('fullFormula').textContent=`(${conj}) → ${show(conclusion,2.5)}`;
+
+  /* machine */
+  const n=varList.length, rows=[];
+  for(let r=0;r<(1<<n);r++){
+    const a={}; varList.forEach((x,i)=>a[x]=!((r>>(n-1-i))&1));
+    const pv=premises.map(p=>ev(p,a)), cv=ev(conclusion,a);
+    rows.push({a,pv,cv,allPrem:pv.every(Boolean),bad:pv.every(Boolean)&&!cv});
+  }
+  const head='<tr>'+varList.map(x=>`<th>${x}</th>`).join('')+premises.map(p=>`<th>${show(p)}</th>`).join('')+`<th class="conc">${show(conclusion)}</th></tr>`;
+  const body=rows.map((r,i)=>`<tr class="pending" id="r${i}">`+varList.map(x=>`<td>${r.a[x]?'T':'F'}</td>`).join('')+r.pv.map(v=>`<td>·</td>`).join('')+`<td>·</td></tr>`).join('');
+  $('tt').innerHTML='<thead>'+head+'</thead><tbody>'+body+'</tbody>';
+  $('rowsTotal').textContent=rows.length; $('rowsDone').textContent=0; $('mVerdict').innerHTML='';
+  animState={rows,varList,i:0};
+
+  /* human */
+  const h=hunt(premises,conclusion,varList);
+  $('steps').innerHTML=h.steps.map((s,i)=>`<li class="hidden ${s.cls}" style="padding-left:${12+s.depth*18}px"><span class="num">${i+1}.</span> ${s.text}</li>`).join('');
+  $('stepsDone').textContent=0; $('hVerdict').innerHTML='';
+  animState.h=h; animState.hi=0;
+
+  const delay=()=>[900,700,520,380,260,170,110,70,40,15][$('speed').value-1];
+  const tick=()=>{
+    let more=false;
+    if(animState.i<animState.rows.length){ stepRow(); more=true }
+    if(animState.hi<animState.h.steps.length){ stepHuman(); more=true }
+    if(!more){ finishMachine(); return }
+    timer=setTimeout(tick,delay());
+  };
+  timer=setTimeout(tick,300);
+}
+function stepRow(){
+  const s=animState, r=s.rows[s.i], tr=$('r'+s.i);
+  document.querySelectorAll('#tt tr.current').forEach(x=>x.classList.remove('current'));
+  const tds=tr.querySelectorAll('td'), off=s.varList.length;
+  r.pv.forEach((v,j)=>{ tds[off+j].textContent=v?'T':'F'; tds[off+j].className=v?'T':'F' });
+  tds[off+r.pv.length].textContent=r.cv?'T':'F'; tds[off+r.pv.length].className=r.cv?'T':'F';
+  tr.className=r.bad?'bad':(r.allPrem?'allprem':'current');
+  tr.scrollIntoView({block:'nearest'});
+  s.i++; $('rowsDone').textContent=s.i;
+  if(s.i===s.rows.length) finishMachine();
+}
+function stepHuman(){
+  const s=animState, li=$('steps').children[s.hi];
+  li.classList.remove('hidden'); li.scrollIntoView({block:'nearest'});
+  s.hi++; $('stepsDone').textContent=s.hi;
+  if(s.hi===s.h.steps.length){
+    $('hVerdict').innerHTML = s.h.cex
+      ? `<div class="verdict invalid">INVALID: found the bad case in ${s.hi} steps.</div>`
+      : `<div class="verdict valid">VALID: the bad case is impossible (${s.hi} steps).</div>`;
+  }
+}
+function finishMachine(){
+  const s=animState; if(!s || s.i<s.rows.length || $('mVerdict').innerHTML) return;
+  const bad=s.rows.map((r,i)=>r.bad?i+1:null).filter(Boolean);
+  $('mVerdict').innerHTML = bad.length
+    ? `<div class="verdict invalid">INVALID: row${bad.length>1?'s':''} ${bad.join(', ')} ${bad.length>1?'have':'has'} true premises and a false conclusion. Checked all ${s.rows.length} rows.</div>`
+    : `<div class="verdict valid">VALID: checked all ${s.rows.length} rows. None has true premises and a false conclusion, so the implication is a tautology.</div>`;
+}
+
+/* ---------- Growth ---------- */
+function human(sec){
+  if(sec<1) return 'instant';
+  const units=[['years',31557600],['days',86400],['hours',3600],['minutes',60],['seconds',1]];
+  for(const [u,s] of units){ if(sec>=s){ const v=sec/s; if(u==='years'&&v>=1e6) return v.toExponential(1).replace('e+',' × 10^')+' years'; return (v<10?v.toFixed(1):Math.round(v).toLocaleString())+' '+u } }
+}
+function growth(){
+  const n=+$('nSlider').value; $('nVal').textContent=n;
+  const rows=2**n;
+  $('gRows').textContent= n<=40 ? rows.toLocaleString() : '2^'+n+' ≈ '+rows.toExponential(2).replace('e+',' × 10^');
+  $('gHand').textContent=human(rows); $('gPC').textContent=human(rows/1e9);
+}
+$('nSlider').addEventListener('input',growth);
+(function(){ let b='',x=''; for(let n=1;n<=10;n++){ b+=`<div style="height:${(2**n)/1024*100}%"><span>${2**n}</span></div>`; x+=`<span>n=${n}</span>` } $('bars').innerHTML=b; $('xlab').innerHTML=x })();
+growth(); run();
+</script>
+</body>
+</html>
